@@ -6,4 +6,5 @@ __pycache__/
 Thumbs.db
 Desktop.ini
 *.log
+mcp_config.local.json
 output/

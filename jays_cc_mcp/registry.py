@@ -4,6 +4,7 @@ import pkgutil
 import sys
 
 TOOLS = {}
+run_on_main_thread = None  # set by the plugin; for tools that run off the main thread
 
 
 class Image:

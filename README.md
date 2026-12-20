@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude and other MCP clients work in Reallusion **Character Creator**: inspect the scene, shape characters, edit materials, load content, and export.
 
-**Status: 0.2.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
+**Status: 0.3.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
 
 ## How it works
 
@@ -51,9 +51,22 @@ claude mcp add -s user character-creator -- node "<your clone>\bridge\cc-bridge.
 | Morphs | `list_morph_categories`, `list_morph_sliders`, `set_morph_sliders` |
 | Materials | `list_materials`, `get_material`, `set_material`, `load_texture` |
 | Files | `list_content`, `load_content`, `open_project`, `save_project`, `export_fbx` |
+| Transformer | `transformer_import`, `clothing_postprocess`, `job_status` |
 | Process (bridge only) | `cc_status`, `restart_cc` |
 
 Saving and exporting never replace a file unless `overwrite` is true.
+
+### Importing Daz clothing
+
+`transformer_import` takes an FBX through Transformer by answering its dialogs, because Transformer has no Python API. It is verified for Genesis 9 clothing exports on Character Creator 5.21. If a dialog appears that it does not know, it leaves it open for the user and goes on once it has been answered. Long imports continue in the background; `job_status` follows them.
+
+`clothing_postprocess` runs a Python script of your own on the imported character. The script is not part of this project. Set its path in `mcp_config.local.json`, next to `mcp_config.json`:
+
+```json
+{ "clothing_postprocess_script": "C:/path/to/script.py" }
+```
+
+For an export named `<name>_CC_A.fbx`, the script finds `<name>_glass.txt` as `CC_GlassMaterials.txt` in its own folder. The first line of that file must be `# FBX`, a tab, and the path of the FBX.
 
 ### Restarting Character Creator
 
@@ -72,6 +85,7 @@ Use Character Creator's own Python, so the tests also check every call against i
 ```
 "<Character Creator folder>\Bin64\CharacterCreatorpy.exe" -B tests\test_core.py
 "<Character Creator folder>\Bin64\CharacterCreatorpy.exe" -B tests\test_tools.py
+"<Character Creator folder>\Bin64\CharacterCreatorpy.exe" -B tests\test_transformer.py
 node --test tests/restart.test.mjs
 ```
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 - 2026-12-20
+
+- `transformer_import`: import a Daz FBX clothing export through Transformer without manual steps.
+- `clothing_postprocess`: run your own script on the imported character.
+- `job_status`: follow long jobs.
+- `mcp_config.local.json` for settings that should stay out of Git.
+
+### Findings
+
+- Transformer adds a character and leaves the existing ones in the scene.
+- Its character type dialog lists only the types that fit the file, with no sign that the selected one is the right one.
+
 ## 0.2.0 - 2026-12-20
 
 - `restart_cc`: save or discard the scene, restart Character Creator and reopen the project. Also starts it when it is closed.

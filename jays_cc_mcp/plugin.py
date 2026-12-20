@@ -1,21 +1,18 @@
 """Character Creator side: menu, window, main-thread timer and server lifetime."""
-import json
-import os
-
 import RLPy
 from PySide2 import QtWidgets
 from shiboken2 import wrapInstance
 
-from . import TITLE
+from . import TITLE, config, registry
 from .dispatch import Dispatcher
 from .protocol import Handler
 from .registry import load_tools
 from .server import Server
 
 _MENU = "jays_cc_mcp_menu"
-_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 _dispatcher = Dispatcher()
+registry.run_on_main_thread = _dispatcher.run
 _server = None
 _timer = None
 _window = None
@@ -29,11 +26,6 @@ class _TimerCallback(RLPy.RPyTimerCallback):
 
     def Timeout(self):
         _dispatcher.pump()
-
-
-def _config():
-    with open(os.path.join(_ROOT, "mcp_config.json"), encoding="utf-8") as stream:
-        return json.load(stream)
 
 
 def _start_timer():
@@ -51,9 +43,9 @@ def _start_timer():
 def start_server():
     global _server
     if _server is None:
-        config = _config()
+        settings = config.load()
         _start_timer()
-        _server = Server(Handler(load_tools(), _dispatcher.run), config["host"], config["port"])
+        _server = Server(Handler(load_tools(), _dispatcher.run), settings["host"], settings["port"])
     return _server.url
 
 
@@ -100,7 +92,7 @@ def initialize():
         menu.setObjectName(_MENU)
         menu.addAction("Open MCP server").triggered.connect(lambda *_: _show_window())
     try:
-        if _config().get("autostart", True):
+        if config.load().get("autostart", True):
             print("%s: listening on %s" % (TITLE, start_server()))
     except Exception as error:
         print("%s: could not start - %s" % (TITLE, error))

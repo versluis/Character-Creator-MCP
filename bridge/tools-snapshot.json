@@ -227,6 +227,25 @@
    }
   },
   {
+   "name": "job_status",
+   "description": "Follow a long job such as transformer_import. Waits until it finishes or needs the user, or until wait_seconds have passed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "wait_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Default 60."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
    "name": "list_materials",
    "description": "List the meshes and materials of an object with their shaders. A character's list includes what it wears.",
    "inputSchema": {
@@ -584,6 +603,91 @@
     "additionalProperties": false,
     "required": [
      "sliders"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "transformer_import",
+   "description": "Import a Daz FBX clothing export through Transformer, answering its dialogs. Returns the result, or a running job to follow with job_status. If the state is needs_user, a dialog is waiting for the user. Verified for clothing exports; a full character with skin leaves body options as Character Creator sets them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Full path of the .fbx file."
+     },
+     "character_type": {
+      "type": "string",
+      "description": "Exactly as Transformer lists it, e.g. G9 Female or G9 Male."
+     },
+     "target": {
+      "type": "string",
+      "enum": [
+       "CC5 HD",
+       "CC3+"
+      ],
+      "description": "Default CC5 HD."
+     },
+     "textures": {
+      "type": "string",
+      "enum": [
+       "BASIC",
+       "ADVANCED"
+      ],
+      "description": "Default BASIC. ADVANCED guesses extra maps by file name and can get them wrong."
+     },
+     "max_texture_size": {
+      "type": "string",
+      "enum": [
+       "1024",
+       "2048",
+       "4096"
+      ],
+      "description": "Default 4096."
+     },
+     "skip": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Leave out items whose name contains one of these words. Default: eyebrow."
+     },
+     "existing_characters": {
+      "type": "string",
+      "enum": [
+       "keep",
+       "remove"
+      ],
+      "description": "Required if the scene has a character, because Transformer adds another. remove deletes the old ones once the import has succeeded; ask the user first."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "character_type"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "clothing_postprocess",
+   "description": "Run the user's own clothing post-process script on the open character, for the export it came from. Returns the result, or a running job to follow with job_status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The .fbx file that was imported."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
     ]
    },
    "annotations": {
