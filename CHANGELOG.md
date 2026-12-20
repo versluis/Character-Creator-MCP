@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.2.0 - 2026-12-20
+
+- `restart_cc`: save or discard the scene, restart Character Creator and reopen the project. Also starts it when it is closed.
+- `cc_status`: whether Character Creator is running and answering, its memory use, and open dialogs.
+- `list_dialogs`: the dialogs and pop-ups open in Character Creator.
+
+### Findings
+
+- After a forced close with unsaved changes, Character Creator offers to recover them at the next start. `restart_cc` therefore answers its save question with No, and forces it closed only if it does not respond.
+
+## 0.1.0 - 2026-12-20
 
 First version, for Character Creator 5. Tested live on 5.21.2327 (Python API 0.8.4).
 

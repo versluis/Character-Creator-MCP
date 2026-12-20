@@ -15,8 +15,11 @@ class Image:
         self.info = info or {}
 
 
-def tool(description, properties=None, required=(), main_thread=True, read_only=False):
-    """Register a function taking one dict of arguments. Its name is the tool name."""
+def tool(description, properties=None, required=(), main_thread=True, read_only=False, hidden=False):
+    """Register a function taking one dict of arguments. Its name is the tool name.
+
+    Hidden tools can be called but are not listed; the bridge uses them.
+    """
     def decorate(function):
         if function.__name__ in TOOLS:
             raise RuntimeError("Duplicate tool: %s" % function.__name__)
@@ -29,6 +32,7 @@ def tool(description, properties=None, required=(), main_thread=True, read_only=
             "inputSchema": schema,
             "main_thread": main_thread,
             "read_only": read_only,
+            "hidden": hidden,
         }
         return function
     return decorate
@@ -59,4 +63,4 @@ def describe(tools):
         "description": meta["description"],
         "inputSchema": meta["inputSchema"],
         "annotations": {"readOnlyHint": meta["read_only"]},
-    } for name, meta in tools.items()]
+    } for name, meta in tools.items() if not meta.get("hidden")]

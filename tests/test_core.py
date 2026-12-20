@@ -173,7 +173,7 @@ class Bridge(unittest.TestCase):
         server = Server(Handler(TOOLS, lambda function: function()), "127.0.0.1", 0)
         self.addCleanup(server.stop)
         replies = self.talk(server.url, self.MESSAGES)
-        self.assertEqual([tool["name"] for tool in replies[2]["tools"]], list(TOOLS))
+        self.assertEqual([tool["name"] for tool in replies[2]["tools"]], list(TOOLS) + ["cc_status", "restart_cc"])
         self.assertIn("hi", replies[3]["content"][0]["text"])
 
     def test_offline(self):
@@ -181,7 +181,7 @@ class Bridge(unittest.TestCase):
         server.stop()
         replies = self.talk(server.url, self.MESSAGES)
         self.assertEqual(replies[1]["serverInfo"]["name"], "jays-cc-mcp")
-        self.assertIn("look", [tool["name"] for tool in replies[2]["tools"]])
+        self.assertLessEqual({"look", "restart_cc"}, {tool["name"] for tool in replies[2]["tools"]})
         self.assertTrue(replies[3]["isError"])
 
 

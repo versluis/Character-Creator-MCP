@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude and other MCP clients work in Reallusion **Character Creator**: inspect the scene, shape characters, edit materials, load content, and export.
 
-**Status: 0.1.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
+**Status: 0.2.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
 
 ## How it works
 
@@ -46,13 +46,20 @@ claude mcp add -s user character-creator -- node "<your clone>\bridge\cc-bridge.
 
 | Area | Tools |
 | --- | --- |
-| App | `ping_cc`, `get_app_info`, `look`, `undo`, `redo`, `reload_tools` |
+| App | `ping_cc`, `get_app_info`, `look`, `undo`, `redo`, `list_dialogs`, `reload_tools` |
 | Scene | `list_objects`, `get_selection`, `select_object`, `set_visibility`, `get_character`, `set_subdivision` |
 | Morphs | `list_morph_categories`, `list_morph_sliders`, `set_morph_sliders` |
 | Materials | `list_materials`, `get_material`, `set_material`, `load_texture` |
 | Files | `list_content`, `load_content`, `open_project`, `save_project`, `export_fbx` |
+| Process (bridge only) | `cc_status`, `restart_cc` |
 
 Saving and exporting never replace a file unless `overwrite` is true.
+
+### Restarting Character Creator
+
+`restart_cc` saves or discards the open scene, closes Character Creator, starts it again and reopens the saved project. It can also start Character Creator when it is closed. It closes nothing unless the scene was saved or the caller chose `discard`. `cc_status` reports memory use, so a long session can restart before Character Creator becomes unstable.
+
+Both tools run in the bridge, so clients that connect straight to the HTTP address do not have them. The program is found through the Windows registry; set the `CC_EXE` environment variable to use another one.
 
 ## Security
 
@@ -65,6 +72,7 @@ Use Character Creator's own Python, so the tests also check every call against i
 ```
 "<Character Creator folder>\Bin64\CharacterCreatorpy.exe" -B tests\test_core.py
 "<Character Creator folder>\Bin64\CharacterCreatorpy.exe" -B tests\test_tools.py
+node --test tests/restart.test.mjs
 ```
 
 Add a tool by decorating a function in `jays_cc_mcp/tools/`. Then run `bridge/make_snapshot.py` with the same Python. Changes in `tools/` need only a `reload_tools` call, or **Stop** and **Start** in the plugin window; other Python changes need a restart of Character Creator.

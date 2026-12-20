@@ -80,6 +80,18 @@
    }
   },
   {
+   "name": "list_dialogs",
+   "description": "List the dialogs and pop-ups open in Character Creator, with their text and buttons. An open one can hold up loading and other work. Only the user should close them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
    "name": "list_content",
    "description": "Browse Character Creator content on disk. Give a category (e.g. character, project) or a folder from an earlier result.",
    "inputSchema": {

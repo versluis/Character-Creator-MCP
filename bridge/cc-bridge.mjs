@@ -19,6 +19,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
+import * as processes from "./cc-process.mjs";
+import { LOCAL_TOOLS, createLocalTools } from "./restart.mjs";
 
 const URL_MCP = process.argv[2] || process.env.CC_MCP_URL || "http://127.0.0.1:8767/mcp";
 const URL_HEALTH = URL_MCP.replace(/\/mcp\/?$/, "/health");
@@ -37,9 +39,11 @@ try {
   log("no tools-snapshot.json, tool list will be empty while offline:", error.message);
 }
 
+const withLocalTools = ({ tools }) => ({ tools: [...tools, ...LOCAL_TOOLS] });
+
 const offlineText =
   `The ${APP_NAME} MCP server is not reachable at ${URL_MCP}. ` +
-  `Open ${APP_NAME}, then use the plugin menu (Plugins > Jay's CC MCP > Open MCP server) and press Start.`;
+  `If ${APP_NAME} is closed, start it with restart_cc. If it is open, use its menu (Plugins > Jay's CC MCP > Open MCP server) and press Start.`;
 
 function send(message) {
   process.stdout.write(JSON.stringify(message) + "\n");
@@ -67,15 +71,35 @@ function isUnreachable(error) {
 let online = false;
 let initialized = false;
 
-async function checkHealth() {
-  let up = false;
+async function isUp() {
   try {
     const response = await fetch(URL_HEALTH, { signal: AbortSignal.timeout(2_000) });
     // Another program on this port must not pass for Character Creator.
-    up = response.ok && (await response.json()).server === SERVER_NAME;
+    return response.ok && (await response.json()).server === SERVER_NAME;
   } catch {
-    up = false;
+    return false;
   }
+}
+
+async function callTool(name, args, timeoutMs) {
+  const reply = await forward({ jsonrpc: "2.0", id: 0, method: "tools/call", params: { name, arguments: args } }, timeoutMs);
+  const text = reply.result?.content?.at(-1)?.text;
+  if (reply.error || reply.result.isError) throw new Error(reply.error?.message ?? text);
+  return JSON.parse(text);
+}
+
+const localTools = createLocalTools({ processes, callTool, isUp });
+
+async function runLocalTool({ name, arguments: args }) {
+  try {
+    return { content: [{ type: "text", text: JSON.stringify(await localTools[name](args ?? {})) }] };
+  } catch (error) {
+    return { content: [{ type: "text", text: error.message }], isError: true };
+  }
+}
+
+async function checkHealth() {
+  const up = await isUp();
   if (up !== online) {
     online = up;
     log(up ? `connected to ${URL_MCP}` : `lost connection to ${URL_MCP}`);
@@ -94,8 +118,8 @@ async function handle(message) {
       result: {
         protocolVersion: message.params?.protocolVersion || "2024-11-05",
         capabilities: { tools: { listChanged: true } },
-        serverInfo: { name: SERVER_NAME, title: "Jay's CC MCP", version: "0.1.0" },
-        instructions: `Controls ${APP_NAME} through its Python API. If a tool reports the server is unreachable, ask the user to start it in ${APP_NAME}.`,
+        serverInfo: { name: SERVER_NAME, title: "Jay's CC MCP", version: "0.2.0" },
+        instructions: `Controls ${APP_NAME} through its Python API. If a tool reports the server is unreachable, check cc_status.`,
       },
     });
     return;
@@ -109,17 +133,24 @@ async function handle(message) {
     send({ jsonrpc: "2.0", id, result: {} });
     return;
   }
+  if (method === "tools/call" && Object.hasOwn(localTools, message.params?.name)) {
+    send({ jsonrpc: "2.0", id, result: await runLocalTool(message.params) });
+    return;
+  }
 
   try {
     const reply = await forward(message);
-    if (method === "tools/list" && reply?.result?.tools) snapshot = reply.result;
+    if (method === "tools/list" && reply?.result?.tools) {
+      snapshot = reply.result;
+      reply.result = withLocalTools(snapshot);
+    }
     if (!online) checkHealth();
     send(reply ?? { jsonrpc: "2.0", id, result: {} });
   } catch (error) {
     const unreachable = isUnreachable(error);
     if (unreachable) online = false;
     if (method === "tools/list") {
-      send({ jsonrpc: "2.0", id, result: snapshot });
+      send({ jsonrpc: "2.0", id, result: withLocalTools(snapshot) });
     } else if (method === "tools/call") {
       const text = unreachable ? offlineText : `Bridge error talking to ${APP_NAME}: ${error.message}`;
       send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: true } });
