@@ -1,0 +1,582 @@
+{
+ "tools": [
+  {
+   "name": "ping_cc",
+   "description": "Check that the server answers. Does not touch Character Creator, so it works even while CC is busy.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "reload_tools",
+   "description": "For developers: load the tool files again after editing them. Clients may need to refresh their tool list.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get_app_info",
+   "description": "Character Creator version, Python API version, and current project path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "undo",
+   "description": "Undo the last step in Character Creator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "redo",
+   "description": "Redo the last undone step in Character Creator.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "look",
+   "description": "Render the current view and return it as an image, to check the scene visually. If surfaces look plain white, their textures have not loaded: a pop-up in Character Creator may be holding them up, so ask the user to close it, then look again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "max_size": {
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 2048,
+      "description": "Longest side in pixels (default 1024)."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "list_content",
+   "description": "Browse Character Creator content on disk. Give a category (e.g. character, project) or a folder from an earlier result.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "category": {
+      "type": "string"
+     },
+     "folder": {
+      "type": "string"
+     },
+     "custom": {
+      "type": "boolean",
+      "description": "With category: the user's own content instead of the default content."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "load_content",
+   "description": "Load a content file (character, clothing, hair, prop and so on) into the scene. Loading a character may replace the current one.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "open_project",
+   "description": "Open a project. This replaces the current scene and loses unsaved changes, so ask the user first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "discard_current_scene": {
+      "type": "boolean",
+      "description": "Must be true."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path",
+     "discard_current_scene"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "save_project",
+   "description": "Save the scene as a Character Creator project (.ccProject).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing file (default false)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "export_fbx",
+   "description": "Export a character as FBX. Needs a Character Creator export licence for the content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "path": {
+      "type": "string"
+     },
+     "preset": {
+      "type": "string",
+      "enum": [
+       "none",
+       "unreal",
+       "unity"
+      ],
+      "description": "Default none."
+     },
+     "texture_size": {
+      "type": "string",
+      "enum": [
+       "original",
+       "1024",
+       "2048",
+       "4096"
+      ],
+      "description": "Maximum texture size (default original)."
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing file (default false)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list_materials",
+   "description": "List the meshes and materials of an object with their shaders. A character's list includes what it wears.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "get_material",
+   "description": "Read one material: colour, opacity, loaded textures, and the shader's own parameters.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "mesh": {
+      "type": "string",
+      "description": "Mesh name from list_materials."
+     },
+     "material": {
+      "type": "string",
+      "description": "Material name from list_materials."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "mesh",
+     "material"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "set_material",
+   "description": "Change a material in one Undo step. Only the given settings change.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "mesh": {
+      "type": "string",
+      "description": "Mesh name from list_materials."
+     },
+     "material": {
+      "type": "string",
+      "description": "Material name from list_materials."
+     },
+     "color": {
+      "type": "object",
+      "description": "Diffuse colour, each channel 0 to 1.",
+      "properties": {
+       "r": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "g": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "b": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      },
+      "required": [
+       "r",
+       "g",
+       "b"
+      ]
+     },
+     "opacity": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0 (invisible) to 100 (solid)."
+     },
+     "shader": {
+      "type": "string",
+      "description": "Shader name, e.g. PBR or Traditional."
+     },
+     "shader_parameters": {
+      "type": "object",
+      "description": "{parameter: [numbers]}, as returned by get_material.",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "mesh",
+     "material"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "load_texture",
+   "description": "Load an image file into a texture slot of a PBR material.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "mesh": {
+      "type": "string",
+      "description": "Mesh name from list_materials."
+     },
+     "material": {
+      "type": "string",
+      "description": "Material name from list_materials."
+     },
+     "slot": {
+      "type": "string",
+      "enum": [
+       "base_color",
+       "normal",
+       "roughness",
+       "metallic",
+       "opacity"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "Full path of the image."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "mesh",
+     "material",
+     "slot",
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list_objects",
+   "description": "List characters, their clothes, hair and accessories, props, cameras and lights.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "Only this type, e.g. avatar, cloth, hair, accessory, prop."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "get_selection",
+   "description": "List the selected objects.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "select_object",
+   "description": "Select one object by name or id, replacing the current selection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "set_visibility",
+   "description": "Show or hide an object.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "visible": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "visible"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get_character",
+   "description": "Describe a character: generation, height, subdivision level, and everything it wears.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "set_subdivision",
+   "description": "Set the subdivision level shown in the viewport for an HD character.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "level": {
+      "type": "integer",
+      "minimum": 0
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "level"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list_morph_categories",
+   "description": "Browse a character's morph slider categories, one level at a time, with the number of sliders in each.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "parent": {
+      "type": "string",
+      "description": "Category to look inside, from an earlier result. Default: top level."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "list_morph_sliders",
+   "description": "Find morph sliders by text and/or category, with their current weight and range. Use the returned id with set_morph_sliders.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "search": {
+      "type": "string",
+      "description": "Text to find in the slider name or id."
+     },
+     "category": {
+      "type": "string",
+      "description": "Exact name from list_morph_categories."
+     },
+     "changed_only": {
+      "type": "boolean",
+      "description": "Only sliders whose weight is not 0."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "description": "Default 50."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "set_morph_sliders",
+   "description": "Set one or more morph sliders as a single Undo step. Nothing changes if any id or weight is invalid.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Object name or id. Defaults to the selected object, or the only character in the scene."
+     },
+     "sliders": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "number"
+      },
+      "minProperties": 1,
+      "description": "{slider id: weight}, with ids and ranges from list_morph_sliders."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sliders"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false
+   }
+  }
+ ]
+}
