@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-20
+
+- `transformer_import` handles full characters: the new `body` option sets the texture bake, high-poly source, texture profile and folder, and the high and low meshes.
+- `accept_high_poly_warning` continues past Transformer's high-poly source warning. Without it, the question is left for the user.
+- A long bake that blocks Character Creator no longer counts as a failure, and an import that ends without a new character is reported as one.
+
+### Findings
+
+- Tested unattended with six characters, two imports each, and a restart before every import. The five Genesis 8 and 8.1 characters came in at subdivision 2.
+- One import with an HD bake took Character Creator from 2.5 GB to about 30 GB of memory, and to over 40 GB for the Genesis 9 character. Imports that use the figure's own maps stayed below 6 GB.
+- The Genesis 9 character came in at subdivision 1 after the high-poly source warning. It was an early export whose OBJ and FBX may not match, so Genesis 9 still needs a test with a newer one.
+- Transformer skips its character type dialog for Genesis 8 and 8.1, where only one type fits.
+
 ## 0.3.0 - 2026-12-20
 
 - `transformer_import`: import a Daz FBX clothing export through Transformer without manual steps.

@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude and other MCP clients work in Reallusion **Character Creator**: inspect the scene, shape characters, edit materials, load content, and export.
 
-**Status: 0.3.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
+**Status: 0.4.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
 
 ## How it works
 
@@ -56,9 +56,23 @@ claude mcp add -s user character-creator -- node "<your clone>\bridge\cc-bridge.
 
 Saving and exporting never replace a file unless `overwrite` is true.
 
-### Importing Daz clothing
+### Importing from Daz
 
-`transformer_import` takes an FBX through Transformer by answering its dialogs, because Transformer has no Python API. It is verified for Genesis 9 clothing exports on Character Creator 5.21. If a dialog appears that it does not know, it leaves it open for the user and goes on once it has been answered. Long imports continue in the background; `job_status` follows them.
+`transformer_import` takes an FBX through Transformer by answering its dialogs, because Transformer has no Python API. It is verified on Character Creator 5.21 for Genesis 9 clothing and for full Genesis 8 and 8.1 characters. If a dialog appears that it does not know, it leaves it open for the user and goes on once it has been answered. Long imports continue in the background; `job_status` follows them.
+
+For a full character with skin, set `body`. Two recipes have worked:
+
+| | Detail baked from the HD mesh | The figure's own normal maps |
+| --- | --- | --- |
+| `textures` | `BASIC` | `ADVANCED` |
+| `bake_size` | `4096` | `4096` |
+| `high_poly_source` | body-only OBJ at subdivision 2, in the A-pose | the same |
+| `high_mesh`, `low_mesh` | OBJs in the UV Prep pose, at subdivision 4 and 2 | leave out |
+| `texture_profile`, `texture_folder` | leave out | the INI file and its folder |
+| Time | about 18 minutes | 14 to 19 minutes |
+| Memory afterwards | about 30 GB | 4 to 6 GB |
+
+After a good import, the character is at subdivision 2. To queue several, call `restart_cc` before each one to free the memory.
 
 `clothing_postprocess` runs a Python script of your own on the imported character. The script is not part of this project. Set its path in `mcp_config.local.json`, next to `mcp_config.json`:
 

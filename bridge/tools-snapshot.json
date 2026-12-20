@@ -611,7 +611,7 @@
   },
   {
    "name": "transformer_import",
-   "description": "Import a Daz FBX clothing export through Transformer, answering its dialogs. Returns the result, or a running job to follow with job_status. If the state is needs_user, a dialog is waiting for the user. Verified for clothing exports; a full character with skin leaves body options as Character Creator sets them.",
+   "description": "Import a Daz FBX export (clothing or a full character) through Transformer, answering its dialogs. Returns the result, or a running job to follow with job_status. If the state is needs_user, a dialog is waiting for the user. Set body for a full character with skin; baking takes 10 to 30 minutes.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -621,7 +621,7 @@
      },
      "character_type": {
       "type": "string",
-      "description": "Exactly as Transformer lists it, e.g. G9 Female or G9 Male."
+      "description": "Exactly as Transformer lists it, e.g. G9 Female or G9 Male. Transformer does not ask when only one type fits, as with Genesis 8 and 8.1; the result then has no character entry."
      },
      "target": {
       "type": "string",
@@ -654,6 +654,46 @@
        "type": "string"
       },
       "description": "Leave out items whose name contains one of these words. Default: eyebrow."
+     },
+     "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "For a full character. For an HD normal bake use BASIC with high_mesh and low_mesh; to use the figure's own maps, use ADVANCED with texture_profile and texture_folder.",
+      "properties": {
+       "bake_size": {
+        "type": "string",
+        "enum": [
+         "1024",
+         "2048",
+         "4096",
+         "8192"
+        ],
+        "description": "Bake the body textures at this size."
+       },
+       "high_poly_source": {
+        "type": "string",
+        "description": "OBJ of the body only at subdivision 2, in the A-pose, for HD shape detail."
+       },
+       "texture_profile": {
+        "type": "string",
+        "description": "INI file that assigns the maps."
+       },
+       "texture_folder": {
+        "type": "string"
+       },
+       "high_mesh": {
+        "type": "string",
+        "description": "High-poly OBJ in the UV Prep pose."
+       },
+       "low_mesh": {
+        "type": "string",
+        "description": "Low-poly OBJ in the UV Prep pose."
+       },
+       "accept_high_poly_warning": {
+        "type": "boolean",
+        "description": "Continue if Character Creator says the high-poly source does not meet the requirements. Default false: the user is asked. The warning suggests that the OBJ and the FBX do not match, for example because the OBJ has extra parts; the character then comes in at subdivision 1 instead of 2."
+       }
+      }
      },
      "existing_characters": {
       "type": "string",

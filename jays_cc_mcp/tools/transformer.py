@@ -23,6 +23,14 @@ from .dialogs import _describe, _open_dialogs
 _ACTIONS = {"CC5 HD": "qtTransformerG5HDAction", "CC3+": "qtTransformerG3PlusAction"}
 _CHARACTER = ":/plugin/CCTransformer/SelectProfile.ui"
 _ITEMS = ":/plugin/CCTransformer/AvatarPartList.ui"
+_HIGH_POLY_WARNING = "high-poly source does not meet the requirements"  # other languages are left to the user
+_BODY_FILES = {
+    "high_poly_source": "qtHighLevelMeshDetailFileLineEdit",
+    "texture_profile": "qtTextureProfileLineEdit",
+    "texture_folder": "qtTextureFolderLineEdit",
+    "high_mesh": "qtTargetLevelMeshLineEdit",
+    "low_mesh": "qtSourceLevelMeshLineEdit",
+}
 _ONE_ONLY = {  # Character Creator refuses a second item of these types
     "Gloves": ("glove", "gauntlet", "mitten"),
     "Shoes": ("shoe", "boot", "sneaker", "heel", "sandal", "slipper", "loafer"),
@@ -59,6 +67,8 @@ def _kind(window):
         return "items"
     if isinstance(window, QtWidgets.QMessageBox) and {"BASIC", "ADVANCED"} <= set(_describe(window)["buttons"]):
         return "textures"
+    if isinstance(window, QtWidgets.QMessageBox) and _HIGH_POLY_WARNING in _describe(window)["text"]:
+        return "high_poly_warning"
     return "other"
 
 
@@ -97,8 +107,35 @@ def _fill_file_dialog(path):
     user32.PostMessageW(window, wm_command, ok, 0)
 
 
+def _fill_body(window, body):
+    """Set the body fields of the Status Report and read them back."""
+    from PySide2 import QtWidgets
+    fields = {}
+    for name, widget in _BODY_FILES.items():
+        edit = window.findChild(QtWidgets.QLineEdit, widget)
+        if body.get(name):
+            if name != "high_poly_source":
+                window.findChild(QtWidgets.QGroupBox, "qtBakeTextureCheckBox").setChecked(True)
+            edit.setText(os.path.normpath(body[name]))
+            edit.editingFinished.emit()
+        fields[name] = edit.text()
+    bake = window.findChild(QtWidgets.QGroupBox, "qtBakeTextureCheckBox")
+    size = window.findChild(QtWidgets.QComboBox, "qtBakeTextureComboBoxEx")
+    if body.get("bake_size"):
+        bake.setChecked(True)
+        size.setCurrentIndex(size.findText(body["bake_size"]))
+    fields["bake_size"] = size.currentText() if bake.isChecked() else None
+    return fields
+
+
 class _Ui:
     """Called from the job's thread; each step runs on the main thread."""
+
+    def __init__(self, before):
+        self.before = before
+
+    def has_new_character(self):
+        return registry.run_on_main_thread(lambda: any(avatar.GetID() not in self.before for avatar in characters()))
 
     def look(self):
         return registry.run_on_main_thread(lambda: [dict(_describe(window), kind=_kind(window)) for window in _open_dialogs()])
@@ -146,7 +183,7 @@ class _Ui:
             return mode
         return self._with("textures", step)
 
-    def choose_items(self, size, skip):
+    def choose_items(self, size, skip, body):
         def step(window):
             from PySide2 import QtWidgets
             table = window.findChild(QtWidgets.QTableWidget, "qtClothTableWidget")
@@ -167,13 +204,23 @@ class _Ui:
             for row in chosen:
                 combo = table.cellWidget(row, column["Maximum Size"])
                 combo.setCurrentIndex(combo.findText(size))
+            fields = _fill_body(window, body) if body else None
             _later(window.findChild(QtWidgets.QPushButton, "qtOkPushButton").click)
-            return [{
+            items = [{
                 "name": names[row], "imported": row in chosen, "type": kinds[row].currentText(),
                 "texture_size": table.cellWidget(row, column["Maximum Size"]).currentText(),
                 "state": text(row, "State"), "message": text(row, "Error Message"),
             } for row in rows]
+            return {"items": items, "body": fields}
         return self._with("items", step)
+
+    def accept_warning(self):
+        def step(window):
+            from PySide2 import QtWidgets
+            text = _describe(window)["text"]
+            _later(window.button(QtWidgets.QMessageBox.Ok).click)
+            return text
+        return self._with("high_poly_warning", step)
 
     def cancel(self, kind):
         try:
@@ -195,13 +242,22 @@ def _scene():
     return [{"character": avatar.GetName(), "items": [{"name": item.GetName(), "kind": kind} for kind, item in worn_items(avatar)]} for avatar in characters()]
 
 
-@tool("Import a Daz FBX clothing export through Transformer, answering its dialogs. Returns the result, or a running job to follow with job_status. If the state is needs_user, a dialog is waiting for the user. Verified for clothing exports; a full character with skin leaves body options as Character Creator sets them.", {
+@tool("Import a Daz FBX export (clothing or a full character) through Transformer, answering its dialogs. Returns the result, or a running job to follow with job_status. If the state is needs_user, a dialog is waiting for the user. Set body for a full character with skin; baking takes 10 to 30 minutes.", {
     "path": {"type": "string", "description": "Full path of the .fbx file."},
-    "character_type": {"type": "string", "description": "Exactly as Transformer lists it, e.g. G9 Female or G9 Male."},
+    "character_type": {"type": "string", "description": "Exactly as Transformer lists it, e.g. G9 Female or G9 Male. Transformer does not ask when only one type fits, as with Genesis 8 and 8.1; the result then has no character entry."},
     "target": {"type": "string", "enum": list(_ACTIONS), "description": "Default CC5 HD."},
     "textures": {"type": "string", "enum": ["BASIC", "ADVANCED"], "description": "Default BASIC. ADVANCED guesses extra maps by file name and can get them wrong."},
     "max_texture_size": {"type": "string", "enum": ["1024", "2048", "4096"], "description": "Default 4096."},
     "skip": {"type": "array", "items": {"type": "string"}, "description": "Leave out items whose name contains one of these words. Default: eyebrow."},
+    "body": {"type": "object", "additionalProperties": False, "description": "For a full character. For an HD normal bake use BASIC with high_mesh and low_mesh; to use the figure's own maps, use ADVANCED with texture_profile and texture_folder.", "properties": {
+        "bake_size": {"type": "string", "enum": ["1024", "2048", "4096", "8192"], "description": "Bake the body textures at this size."},
+        "high_poly_source": {"type": "string", "description": "OBJ of the body only at subdivision 2, in the A-pose, for HD shape detail."},
+        "texture_profile": {"type": "string", "description": "INI file that assigns the maps."},
+        "texture_folder": {"type": "string"},
+        "high_mesh": {"type": "string", "description": "High-poly OBJ in the UV Prep pose."},
+        "low_mesh": {"type": "string", "description": "Low-poly OBJ in the UV Prep pose."},
+        "accept_high_poly_warning": {"type": "boolean", "description": "Continue if Character Creator says the high-poly source does not meet the requirements. Default false: the user is asked. The warning suggests that the OBJ and the FBX do not match, for example because the OBJ has extra parts; the character then comes in at subdivision 1 instead of 2."},
+    }},
     "existing_characters": {"type": "string", "enum": ["keep", "remove"], "description": "Required if the scene has a character, because Transformer adds another. remove deletes the old ones once the import has succeeded; ask the user first."},
 }, ["path", "character_type"], main_thread=False)
 def transformer_import(args):
@@ -212,6 +268,14 @@ def transformer_import(args):
     options.update(args, path=path)
     if options["target"] not in _ACTIONS or options["textures"] not in ("BASIC", "ADVANCED") or options["max_texture_size"] not in ("1024", "2048", "4096"):
         raise ValueError("Unknown target, textures or max_texture_size")
+    body = options.get("body") or {}
+    for name in _BODY_FILES:
+        if body.get(name):
+            exists = os.path.isdir if name == "texture_folder" else os.path.isfile
+            if not exists(body[name]):
+                raise FileNotFoundError("%s not found: %s" % (name, body[name]))
+    if bool(body.get("high_mesh")) != bool(body.get("low_mesh")):
+        raise ValueError("high_mesh and low_mesh go together")
     run = registry.run_on_main_thread
     if run(lambda: [_describe(window) for window in _open_dialogs()]):
         raise RuntimeError("A dialog is open in Character Creator; see list_dialogs")
@@ -220,9 +284,8 @@ def transformer_import(args):
         raise ValueError("The scene has a character. Ask the user whether to keep or remove it, then set existing_characters")
 
     def work(job):
-        report = run_import(_Ui(), options, job)
-        if not run(lambda: [avatar for avatar in characters() if avatar.GetID() not in before]):
-            raise RuntimeError("Transformer finished, but no new character appeared")
+        report = run_import(_Ui(before), options, job)
+        report.update(report.pop("items"))
         if before and args["existing_characters"] == "remove":
             report["removed"] = run(lambda: _remove(before))
         report["scene"] = run(_scene)

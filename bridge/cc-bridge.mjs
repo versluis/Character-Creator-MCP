@@ -118,7 +118,7 @@ async function handle(message) {
       result: {
         protocolVersion: message.params?.protocolVersion || "2024-11-05",
         capabilities: { tools: { listChanged: true } },
-        serverInfo: { name: SERVER_NAME, title: "Jay's CC MCP", version: "0.3.0" },
+        serverInfo: { name: SERVER_NAME, title: "Jay's CC MCP", version: "0.4.0" },
         instructions: `Controls ${APP_NAME} through its Python API. If a tool reports the server is unreachable, check cc_status.`,
       },
     });
