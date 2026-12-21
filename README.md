@@ -2,7 +2,7 @@
 
 An MCP server that lets Claude and other MCP clients work in Reallusion **Character Creator**: inspect the scene, shape characters, edit materials, load content, and export.
 
-**Status: 0.4.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
+**Status: 0.5.0, early.** Tested with Character Creator 5.21 on Windows. Character Creator 4 support is planned.
 
 ## How it works
 
@@ -52,6 +52,7 @@ claude mcp add -s user character-creator -- node "<your clone>\bridge\cc-bridge.
 | Materials | `list_materials`, `get_material`, `set_material`, `load_texture` |
 | Files | `list_content`, `load_content`, `open_project`, `save_project`, `export_fbx` |
 | Transformer | `transformer_import`, `clothing_postprocess`, `job_status` |
+| SkinGen | `skingen_daz_textures` |
 | Process (bridge only) | `cc_status`, `restart_cc` |
 
 Saving and exporting never replace a file unless `overwrite` is true.
@@ -81,6 +82,25 @@ After a good import, the character is at subdivision 2. To queue several, call `
 ```
 
 For an export named `<name>_CC_A.fbx`, the script finds `<name>_glass.txt` as `CC_GlassMaterials.txt` in its own folder. The first line of that file must be `# FBX`, a tab, and the path of the FBX.
+
+### Daz skin textures through SkinGen
+
+`skingen_daz_textures` paints a Daz Genesis character's skin onto a CC3+ or CC5 character, without Transformer. It needs SkinGen Premium, whose UV Transfer tools map the Daz UVs onto the CC skin. Give the Face, Torso, Arms and Legs maps (Daz tiles 1001, 1002, 1004 and 1003) for `base_color`, `normal` or both. It works SkinGen's panel the way a user drags files in, because SkinGen has no Python API.
+
+| SkinGen layer | CC material | Daz map |
+| --- | --- | --- |
+| Face | Head | Face |
+| BackSkull | Head | Torso |
+| Body | Body | Torso |
+| Arm | Arm | Arms |
+| Shoulder | Arm | Torso |
+| Leg | Leg | Legs |
+| Fingernails | Nails | Arms |
+| Toenails | Nails | Legs |
+
+The back of the head and the shoulders take the torso map, not the face or arms map: that is where Genesis UVs keep the skin around them. Layers that already exist are reused, so a second run can add normal maps. Each map takes about 20 seconds per layer, because changing SkinGen while it reads an image can crash Character Creator. The tool runs as a job; leave Character Creator alone until it ends. The eyes, mouth and teeth keep their CC textures, and the shape does not change. Save the project afterwards.
+
+Verified on Character Creator 5.21 with Genesis 8 Female textures (Zelara 8 and a character based on her) on the CC3+ base. Genesis 3 and 8 Male use the same eight tools but are untested. Genesis 8.1 has three more tools and is not supported yet.
 
 ### Restarting Character Creator
 

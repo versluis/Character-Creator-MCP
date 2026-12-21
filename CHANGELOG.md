@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 - 2026-12-20
+
+- `skingen_daz_textures`: cover a CC3+ or CC5 character with a Daz Genesis character's skin through SkinGen Premium's UV Transfer tools, with base colour and normal maps.
+
+### Findings
+
+- The eight Genesis 8 Female UV Transfer tools together cover the CC3+ base without gaps. The back of the head and the shoulders need the Daz torso map; with the face map, the scalp is blotchy and the neck white.
+- SkinGen accepts any tool on any material without a warning, so the material has to be chosen first.
+- Loading your own textures into SkinGen needs SkinGen Premium. Without it, a notice appears and nothing loads.
+- Changing SkinGen's layers while it still reads a dropped image crashed Character Creator once.
+- Normal maps work at SkinGen's default strength of 0.5. Zelara 8's are subtle; a character with stronger normal maps shows clear relief.
+- With normal maps, a faint line shows across the crown, where the Face layer meets the BackSkull layer.
+- A full run with base colour and normal maps takes about 7 minutes; base colour alone takes under 4.
+
 ## 0.4.0 - 2026-12-20
 
 - `transformer_import` handles full characters: the new `body` option sets the texture bake, high-poly source, texture profile and folder, and the high and low meshes.
